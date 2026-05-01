@@ -3,6 +3,8 @@ import argparse
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
+from system_prompt import system_prompt
+from get_files_info import available_functions
 
 load_dotenv()
 api_key = os.environ.get("GEMINI_API_KEY")
@@ -20,8 +22,9 @@ def main():
     # Calling the generate_content method
     response = client.models.generate_content(
         model='gemini-2.5-flash',
-        contents=messages
-    )
+        contents=messages,
+        config=types.GenerateContentConfig(tools=[available_functions] ,system_instruction=system_prompt)
+        )
 
     if response.usage_metadata is None:
         raise RuntimeError("API request failed: usage_metadata is missing from the response.")
@@ -36,7 +39,10 @@ def main():
         print(f"Response tokens: {usage.candidates_token_count}")   
     # 4. Print the actual text
     print("Response:")
-    print(response.text)
+    
+    if response.function_calls:
+        for function_call in response.function_calls:
+            print(f"Calling function: {function_call.name}({function_call.args})")
 
 
 if __name__ == "__main__":
